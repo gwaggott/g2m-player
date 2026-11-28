@@ -14,7 +14,7 @@ playing.
 ## Build
 
 CI's `linux-arm64` job (`.github/workflows/player.yml`) builds every format
-for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha.g2m`
+for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha2.g2m`
 bundled and a `raspberry-pi/` folder (`start-g2m.sh` and this file):
 copy its `LV2/g2m.lv2` to `~/.lv2` on the Pi. It is built on Ubuntu 22.04,
 whose older C library also runs on Raspberry Pi OS (Debian 12 and 13).
@@ -39,9 +39,10 @@ cmake --build build -j4 && ctest --test-dir build && cmake --install build   # i
 Bundle a format version 6 model: its float16 weights are what make it fit
 on the Pi (`performance-plan.md`, "Float16 weights on the Pi 4"). The
 one above is private (made with IDMT and the MDM Strat), so that build is
-for the Pi only, not to be shared. The shareable `models/v1-0-alpha.g2m`
-is version 6 too, projected at 0.999 (since 2026-11-23; 1.04 M MACs per
-block). On the Pi (2026-11-23, `g2m-bench`): 543 µs per block, 41 % of the
+for the Pi only, not to be shared. The shareable `models/v1-0-alpha2.g2m`
+is version 6 too, projected at 0.999 (1.05 M MACs per block); not yet
+measured on the Pi. Its predecessor `v1-0-alpha` (1.04 M MACs), on the Pi
+(2026-11-23, `g2m-bench`): 543 µs per block, 41 % of the
 budget (`mdm-pitch-offset-p999-f16` 513 µs, 38 %); MIDI identical to the
 reference on two files, outputs within 2.8e-5. Built there with both
 models bundled, `v1-0-alpha` first (the default).

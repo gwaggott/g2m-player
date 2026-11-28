@@ -25,7 +25,8 @@ people will need, then the steps.
 ## Blocker: which model can ship
 
 **Settled 2026-11-22:** `v1-0-alpha.g2m` (step 8), trained on GuitarSet
-and the user's own sampled guitar only.
+and the user's own sampled guitar only; replaced 2026-11-28 by
+`v1-0-alpha2.g2m`, trained on the same data (step 8).
 
 Every current model was trained on data that must not be published. The
 manifest that `data5-e120` and every later run read has these pairs
@@ -584,6 +585,16 @@ Each step is a commit on `player-release` with tests. CI runs from step 7.
    about 3 % of note-ons move or change, borderline cases either way;
    plain MIDI identical to the reference. Published 2026-11-22 as `gwaggott/g2m-player` (public, from a
    single commit, CI on).
+
+   **2026-11-28:** `v1-0-alpha2.g2m` replaces it in the repository and
+   CI's packages: the run `bends-real4-po05`, on the same data (GuitarSet
+   with its real bends weighted in the pitch-offset loss, and the user's
+   own guitar), for better bends on real guitar (`MODELS.md`). Exported
+   with the legato threshold at 0.8, which keeps `v1-0-alpha`'s balance of
+   picked and legato onset types (its 0.9 on this head would miss more
+   legato). Tried by the user on their own DI takes; checked against the
+   reference on one of them (decoder MPE identical, end to end notes
+   identical, outputs within 1.7e-5).
 
 Steps 2–4 are independent of each other and of the UI. Step 8 is in
 the training code and can run whenever the GPU is free.
