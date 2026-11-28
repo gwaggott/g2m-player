@@ -267,6 +267,57 @@ they're widened to float32 at load. The same sums either way.
   `design_for_life_di.wav` one note-off a block apart, the older
   difference the float32 models show too. Bundled in `build/local`.
 
+### Fast `tanh` and sigmoid (step 5, 2026-11-28)
+
+`tanh_approx` in `core/src/network.cpp`: Eigen's fast float `tanh`, a
+[13/6] rational function of x clamped to ±7.9988, with no branch or call,
+so GCC vectorises the gated layers' and the GRU's activation loops
+(sigmoid stays `0.5 (1 + tanh(x / 2))`, through it). Checked against
+`tanh` in double over every finite float: within 4.1e-7 (7 ulp at most
+outside the subnormals; the sigmoid through it within 2.3e-7). The heads'
+`exp` stays.
+
+`g2m-bench --seconds 10 --stages`, `models/v1-0-alpha2.g2m`, flushed,
+mean µs per block (p99 in brackets):
+
+| Input | P-core before | P-core after | E-core before | E-core after |
+|---|---|---|---|---|
+| Noise | 92 (133) | 65 (73) | 178 (189) | 98 (121) |
+| Silence | 71 (84) | 62 (73) | 142 (154) | 96 (99) |
+| `solo.wav`, a DI take (51 s) | 85 (102) | – | 170 (190) | – |
+
+- **45 % off a block on the E-core, 29 % on the P-core**, 7 % of the
+  budget on an E-core. The layers go from 107 to 53 µs on the E-core and
+  the GRU from 56 to 32: `std::tanh` was nearly half of each.
+- **The time no longer depends on the input**: noise and silence within
+  2 %, where glibc's `tanh` took a short path near zero (noise was 25 %
+  slower than silence on the E-core).
+- Against `reference.py` (which uses NumPy's `tanh`) on three of the
+  user's DI takes (legato, solo, bends; 51–113 s): the plain MIDI byte
+  for byte the same, the MPE notes the same, bends the same but 7 of
+  12,302 one 14-bit step apart, all on the bends take; outputs within
+  2.7e-5–5e-5 (before: within 1.3e-5–1.7e-5 on the same model's solo and
+  legato takes). The GRU carries the differences along, but they stay at
+  the 14-bit bends' rounding edge.
+- `ctest` passes in `build/release`, `build/plain`, `build/nosimd` and
+  `build/local`. In `build/bundled`, `test_lv2_plugin`'s
+  `bundled_default_model` fails, and `build/asan` can't link the LV2
+  plugin (ASan's runtime isn't first in its library list); both fail the
+  same way without this change.
+- **On the Pi 4** (`taskset -c 3`, 1.8 GHz, not throttled; the core built
+  there with `g++ -O3`, `main` against `fast-tanh`), µs per block:
+
+  | Input | Before | After | Layers | GRU |
+  |---|---|---|---|---|
+  | Noise | 547 (p99 584, 41 %) | **509** (p99 542, 38 %) | 303 → 278 | 177 → 166 |
+  | Silence | 544 | 508 | 303 → 278 | 177 → 167 |
+
+  7 % off a block: the Pi waits on memory for the weights (section
+  above), so the activations were a small share there. Its MIDI on the
+  same three takes: plain byte for byte x86's and the reference's, the
+  MPE notes the same, bends the same but 1–4 a 14-bit step apart, outputs
+  within 1.5e-5 of x86's and 4.1e-5 of the reference's.
+
 ### Carla after step 2: the clock, not the code (2026-11-11)
 
 Carla (JACK, 48 kHz, 1,024-sample periods, one instance) showed 40–55 %
@@ -398,3 +449,6 @@ falls short.
 - 2026-11-15: float16 tiles on AArch64 for format version 6
   (`g2m-v6-float16`, the float16 plan's step 3): 39 %
   of the budget on the Pi 4 for `mdm-pitch-offset-p999-f16`.
+- 2026-11-28: step 5 done, on `fast-tanh`: a rational `tanh`, 45 % off a
+  block on an E-core (7 % of the budget), the time the same for any
+  input; 7 % on the Pi 4 (41 % → 38 % of the budget).

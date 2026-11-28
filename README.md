@@ -88,7 +88,7 @@ The LV2 plugin runs headless on a Raspberry Pi 4 with a synth, in
 mod-host under JACK: [`docs/raspberry-pi.md`](docs/raspberry-pi.md), with
 `packaging/raspberry-pi/start-g2m.sh` to start it. It needs a format
 version 6 (float16) model, as the bundled one is (projected too): it
-took 41 % of the Pi 4's real-time budget (`v1-0-alpha`; the current model is the same size).
+takes 38 % of the Pi 4's real-time budget.
 
 ## Models
 

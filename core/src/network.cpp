@@ -22,9 +22,31 @@ namespace g2m {
 
 namespace {
 
-// As reference.py computes it, to stay within float rounding of it.
+// tanh as a [13/6] rational function on x clamped to ±7.9988 (Eigen's
+// fast float tanh): within 4.1e-7 of tanh for every float, with no branch
+// or call, so the activation loops vectorise (docs/performance-plan.md,
+// step 5).
+inline float tanh_approx(float x) {
+    constexpr float kClamp = 7.99881172180175781f;
+    x = std::min(std::max(x, -kClamp), kClamp);
+    float x2 = x * x;
+    float p = -2.76076847742355e-16f;
+    p = p * x2 + 2.00018790482477e-13f;
+    p = p * x2 + -8.60467152213735e-11f;
+    p = p * x2 + 5.12229709037114e-08f;
+    p = p * x2 + 1.48572235717979e-05f;
+    p = p * x2 + 6.37261928875436e-04f;
+    p = p * x2 + 4.89352455891786e-03f;
+    float q = 1.19825839466702e-06f;
+    q = q * x2 + 1.18534705686654e-04f;
+    q = q * x2 + 2.26843463243900e-03f;
+    q = q * x2 + 4.89352518554385e-03f;
+    return x * p / q;
+}
+
+// As reference.py computes it (through tanh), to stay within float rounding of it.
 inline float sigmoid(float x) {
-    return 0.5f * (1.0f + std::tanh(0.5f * x));
+    return 0.5f * (1.0f + tanh_approx(0.5f * x));
 }
 
 // a · b over n values. 16 running sums (element i goes to sum i % 16),
@@ -321,7 +343,7 @@ const float* Network::step(const float* block) {
 
         apply(layer.conv, parts_.data(), kernel_, w, gates_.data());
         for (int c = 0; c < channels_; ++c)
-            gated_[c] = std::tanh(gates_[c]) * sigmoid(gates_[channels_ + c]);
+            gated_[c] = tanh_approx(gates_[c]) * sigmoid(gates_[channels_ + c]);
         apply(layer.mix, gated_.data(), gates_.data());
         for (int o = 0; o < channels_; ++o) features[o] += gates_[o];
     }
@@ -336,7 +358,7 @@ const float* Network::step(const float* block) {
     for (int k = 0; k < gru_; ++k) {
         float r = sigmoid(gi[k] + gh[k]);
         float u = sigmoid(gi[gru_ + k] + gh[gru_ + k]);
-        float n = std::tanh(gi[2 * gru_ + k] + r * gh[2 * gru_ + k]);
+        float n = tanh_approx(gi[2 * gru_ + k] + r * gh[2 * gru_ + k]);
         h[k] = (1.0f - u) * n + u * h[k];
     }
     lap(&StageTimes::gru);
