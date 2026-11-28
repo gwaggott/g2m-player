@@ -1,7 +1,7 @@
 build/
 tmp/
 models/*
-!models/v1-0-alpha.g2m
+!models/v1-0-alpha2.g2m
 .vscode/
 .cache/
 compile_commands.json

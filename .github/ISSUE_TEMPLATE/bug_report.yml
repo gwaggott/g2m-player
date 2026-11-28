@@ -18,8 +18,8 @@ body:
     id: version
     attributes:
       label: Player version
-      description: The release (e.g. v1.0-alpha) or the commit you built.
-      placeholder: v1.0-alpha
+      description: The release (e.g. v1.0-alpha2) or the commit you built.
+      placeholder: v1.0-alpha2
     validations:
       required: true
   - type: dropdown
@@ -61,8 +61,8 @@ body:
     id: model
     attributes:
       label: Model
-      description: The bundled v1-0-alpha, or another .g2m file.
-      placeholder: v1-0-alpha (bundled)
+      description: The bundled v1-0-alpha2, or another .g2m file.
+      placeholder: v1-0-alpha2 (bundled)
   - type: textarea
     id: settings
     attributes:
