@@ -304,7 +304,19 @@ mean µs per block (p99 in brackets):
   `bundled_default_model` fails, and `build/asan` can't link the LV2
   plugin (ASan's runtime isn't first in its library list); both fail the
   same way without this change.
-- Not yet measured on the Pi 4.
+- **On the Pi 4** (`taskset -c 3`, 1.8 GHz, not throttled; the core built
+  there with `g++ -O3`, `main` against `fast-tanh`), µs per block:
+
+  | Input | Before | After | Layers | GRU |
+  |---|---|---|---|---|
+  | Noise | 547 (p99 584, 41 %) | **509** (p99 542, 38 %) | 303 → 278 | 177 → 166 |
+  | Silence | 544 | 508 | 303 → 278 | 177 → 167 |
+
+  7 % off a block: the Pi waits on memory for the weights (section
+  above), so the activations were a small share there. Its MIDI on the
+  same three takes: plain byte for byte x86's and the reference's, the
+  MPE notes the same, bends the same but 1–4 a 14-bit step apart, outputs
+  within 1.5e-5 of x86's and 4.1e-5 of the reference's.
 
 ### Carla after step 2: the clock, not the code (2026-11-11)
 
@@ -439,4 +451,4 @@ falls short.
   of the budget on the Pi 4 for `mdm-pitch-offset-p999-f16`.
 - 2026-11-28: step 5 done, on `fast-tanh`: a rational `tanh`, 45 % off a
   block on an E-core (7 % of the budget), the time the same for any
-  input; the Pi 4 not yet measured.
+  input; 7 % on the Pi 4 (41 % → 38 % of the budget).
