@@ -17,6 +17,8 @@ a Raspberry Pi class board. It builds and passes its tests on Linux, Windows (MS
 plan for a release others can install is
 [docs/release-plan.md](docs/release-plan.md).
 
+![The plugin's window: the model, the input level and gate, the MIDI output mode and bends, sustain, the audio output, and the notes on](g2m-player.png)
+
 The core library matches the model's NumPy reference implementation
 (part of the training code, which isn't public yet) exactly. On seven real recordings (474 s, 1,393 notes) its
 MIDI is byte-identical to the reference's, and its per-block outputs are
