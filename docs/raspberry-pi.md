@@ -15,8 +15,8 @@ playing.
 
 CI's `linux-arm64` job (`.github/workflows/player.yml`) builds every format
 for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha2.g2m`
-bundled and a `raspberry-pi/` folder (`start-g2m.sh` and this file):
-copy its `LV2/g2m.lv2` to `~/.lv2` on the Pi. It is built on Ubuntu 22.04,
+bundled and a `raspberry-pi/` folder (`start-midiriff.sh` and this file):
+copy its `LV2/midiriff.lv2` to `~/.lv2` on the Pi. It is built on Ubuntu 22.04,
 whose older C library also runs on Raspberry Pi OS (Debian 12 and 13).
 Untried on the Pi so far.
 
@@ -51,12 +51,12 @@ models bundled, `v1-0-alpha` first (the default).
 
 ## Run
 
-`packaging/raspberry-pi/start-g2m.sh` (copied to the Pi's home folder)
+`packaging/raspberry-pi/start-midiriff.sh` (copied to the Pi's home folder)
 starts JACK on the interface, then mod-host, loads the player and the
-synth, and connects them; `start-g2m.sh stop` stops both. Its settings are
+synth, and connects them; `start-midiriff.sh stop` stops both. Its settings are
 variables at the top: the card (`hw:Stomp`), the period (256 frames, 3
 periods), the dry input, the outputs and the synth. Logs go to
-`~/g2m-logs/`.
+`~/midiriff-logs/`.
 
 Things the script takes care of:
 

@@ -2,7 +2,7 @@
 #       [-DMODELS=<bundled models>] [-DSHAREABLE=ON] -P package.cmake
 #
 # Puts the built plugins into a folder per format, with INSTALL.md,
-# THIRD_PARTY.md and the player's LICENSE, and zips it as OUT_DIR/NAME.zip. Run by the g2m-package
+# THIRD_PARTY.md and the player's LICENSE, and zips it as OUT_DIR/NAME.zip. Run by the midiriff-package
 # target (plugin/CMakeLists.txt) and by CI.
 #
 # A build that bundles models (G2M_BUNDLED_MODELS) is refused unless
@@ -33,11 +33,11 @@ macro(take folder item)
   endif()
 endmacro()
 
-take(LV2 g2m.lv2)
-take(VST3 g2m.vst3)
-take(CLAP g2m.clap)
-take(CLAP g2m-models)  # the CLAP plugin's bundled models, beside it
-foreach(standalone g2m.app g2m.exe g2m)
+take(LV2 midiriff.lv2)
+take(VST3 midiriff.vst3)
+take(CLAP midiriff.clap)
+take(CLAP midiriff-models)  # the CLAP plugin's bundled models, beside it
+foreach(standalone midiriff.app midiriff.exe midiriff)
   if(EXISTS "${BIN}/${standalone}")
     take(Standalone ${standalone})
     take(Standalone resources)  # the standalone's bundled models
@@ -50,7 +50,7 @@ endif()
 
 file(COPY "${SOURCE}/packaging/INSTALL.md" "${SOURCE}/THIRD_PARTY.md" DESTINATION "${stage}")
 if(NAME MATCHES "-linux-aarch64$")  # the Raspberry Pi: its start script and setup notes
-  file(COPY "${SOURCE}/packaging/raspberry-pi/start-g2m.sh" DESTINATION "${stage}/raspberry-pi" USE_SOURCE_PERMISSIONS)
+  file(COPY "${SOURCE}/packaging/raspberry-pi/start-midiriff.sh" DESTINATION "${stage}/raspberry-pi" USE_SOURCE_PERMISSIONS)
   configure_file("${SOURCE}/docs/raspberry-pi.md" "${stage}/raspberry-pi/README.md" COPYONLY)
 endif()
 configure_file("${SOURCE}/LICENSE" "${stage}/LICENSE.txt" COPYONLY)  # the player's own licence, GPL-3.0

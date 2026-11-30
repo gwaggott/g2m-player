@@ -596,5 +596,17 @@ Each step is a commit on `player-release` with tests. CI runs from step 7.
    reference on one of them (decoder MPE identical, end to end notes
    identical, outputs within 1.7e-5).
 
+   **2026-11-30:** renamed MidiRiff, to avoid confusion with the Sonuus
+   G2M (a monophonic hardware converter); the repository is now
+   `gwaggott/midiriff` (GitHub redirects the old name). The plugin's
+   name, bundles, packages and IDs changed with it, once, while it is an
+   alpha: LV2 URI `https://github.com/gwaggott/midiriff`, CLAP ID
+   `com.github.gwaggott.midiriff`, VST3 unique ID `MdRf`, so projects
+   saved with earlier versions need the plugin inserted again. User
+   presets are copied once from the old `guitar-2-midi` folder to
+   `midiriff`, and the old preset format string still loads. The core
+   library, its tools and the `.g2m` format keep the name g2m.
+   Released as v1.0-alpha3, with the same model as v1.0-alpha2.
+
 Steps 2–4 are independent of each other and of the UI. Step 8 is in
 the training code and can run whenever the GPU is free.

@@ -139,7 +139,7 @@ private:
         // presets
         lv_obj_t* top = row(screen);
         lv_obj_t* title = lv_label_create(top);
-        lv_label_set_text(title, "Guitar to MIDI");
+        lv_label_set_text(title, "MidiRiff");
         lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
         lv_obj_set_flex_grow(title, 1);
         caption(top, "Preset");
@@ -636,6 +636,7 @@ private:
         const auto& factory = g2m::presets::factory_presets();
         for (std::size_t i = 0; i < factory.size(); ++i) items_.push_back({factory[i].name, {}, static_cast<int>(i)});
         dir_ = g2m::presets::user_dir();
+        g2m::presets::migrate(g2m::presets::old_user_dir(), dir_);  // presets saved before the rename to MidiRiff
         if (!dir_.empty())
             for (const auto& entry : g2m::presets::list(dir_)) items_.push_back({entry.name, entry.path, -1});
         std::string options;

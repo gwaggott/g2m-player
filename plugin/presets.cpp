@@ -77,8 +77,8 @@ bool from_json(std::string_view text, Preset& preset, std::string& error) {
     json::Value doc;
     if (!json::parse(text, doc, error)) return false;
     const json::Value* format = doc.is_object() ? doc.get("format") : nullptr;
-    if (!format || !format->is_string() || format->string != kFormat) {
-        error = "not a guitar-2-midi preset";
+    if (!format || !format->is_string() || (format->string != kFormat && format->string != kOldFormat)) {
+        error = "not a MidiRiff preset";
         return false;
     }
     int version = 0;
@@ -121,23 +121,46 @@ bool from_json(std::string_view text, Preset& preset, std::string& error) {
     return true;
 }
 
-std::string user_dir() {
+namespace {
+
+std::string config_dir(const char* app) {
 #if defined(_WIN32)
     const char* appdata = std::getenv("APPDATA");
     if (!appdata || !*appdata) return {};
-    return (fs::path(appdata) / "guitar-2-midi" / "presets").string();
+    return (fs::path(appdata) / app / "presets").string();
 #else
     const char* home = std::getenv("HOME");
 #if defined(__APPLE__)
     if (!home || !*home) return {};
-    return (fs::path(home) / "Library" / "Application Support" / "guitar-2-midi" / "presets").string();
+    return (fs::path(home) / "Library" / "Application Support" / app / "presets").string();
 #else
     const char* config = std::getenv("XDG_CONFIG_HOME");
-    if (config && *config == '/') return (fs::path(config) / "guitar-2-midi" / "presets").string();
+    if (config && *config == '/') return (fs::path(config) / app / "presets").string();
     if (!home || !*home) return {};
-    return (fs::path(home) / ".config" / "guitar-2-midi" / "presets").string();
+    return (fs::path(home) / ".config" / app / "presets").string();
 #endif
 #endif
+}
+
+}  // namespace
+
+std::string user_dir() { return config_dir("midiriff"); }
+
+std::string old_user_dir() { return config_dir("guitar-2-midi"); }
+
+bool migrate(const std::string& from, const std::string& to) {
+    std::error_code ec;
+    if (from.empty() || to.empty() || fs::exists(to, ec) || !fs::is_directory(from, ec)) return false;
+    fs::create_directories(to, ec);
+    if (ec) return false;
+    bool copied = false;
+    for (fs::directory_iterator it(from, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->path().extension() != ".json") continue;
+        std::error_code copy_ec;
+        fs::copy_file(it->path(), fs::path(to) / it->path().filename(), copy_ec);
+        copied = copied || !copy_ec;
+    }
+    return copied;
 }
 
 std::string file_name(const std::string& name) {

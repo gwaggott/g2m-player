@@ -3,7 +3,7 @@
 // keeps the current model). User presets are JSON files in user_dir(), one
 // per preset:
 //
-//   {"format": "guitar-2-midi preset", "version": 1, "name": "Lead",
+//   {"format": "MidiRiff preset", "version": 1, "name": "Lead",
 //    "model": "bundled:strat", "parameters": {"bend_mode": 1, ...}}
 //
 // Parameters a preset doesn't name get their defaults, so a preset saved by
@@ -18,7 +18,8 @@
 
 namespace g2m::presets {
 
-constexpr char kFormat[] = "guitar-2-midi preset";
+constexpr char kFormat[] = "MidiRiff preset";
+constexpr char kOldFormat[] = "guitar-2-midi preset";  // before the rename to MidiRiff (v1.0-alpha3); still read
 constexpr int kVersion = 1;
 
 struct Preset {
@@ -41,10 +42,15 @@ std::string to_json(const Preset& preset);
 // False with `error` if the text isn't a preset this version can read.
 bool from_json(std::string_view text, Preset& preset, std::string& error);
 
-// The user preset folder: ~/.config/guitar-2-midi/presets ($XDG_CONFIG_HOME
-// if set), %APPDATA%\guitar-2-midi\presets, ~/Library/Application
-// Support/guitar-2-midi/presets. Empty if the environment gives no home.
+// The user preset folder: ~/.config/midiriff/presets ($XDG_CONFIG_HOME
+// if set), %APPDATA%\midiriff\presets, ~/Library/Application
+// Support/midiriff/presets. Empty if the environment gives no home.
 std::string user_dir();
+// The folder before the rename: the same with guitar-2-midi for midiriff.
+std::string old_user_dir();
+// Copies the presets in `from` to `to` if `to` doesn't exist yet, so the
+// presets saved before the rename move across once. False if nothing was copied.
+bool migrate(const std::string& from, const std::string& to);
 
 // A preset's file name: the name with characters that aren't allowed in
 // file names replaced by '_', plus ".json". Empty for a name with nothing

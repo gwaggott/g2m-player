@@ -95,13 +95,13 @@ constexpr auto kLoaderPoll = std::chrono::milliseconds(20);
 
 // Where the bundled models are, relative to the plugin's binary: an LV2
 // bundle or the standalone (resources/models), a VST3 or macOS bundle
-// (Contents/Resources/models), or next to a single-file CLAP (g2m-models).
+// (Contents/Resources/models), or next to a single-file CLAP (midiriff-models).
 std::string bundled_models_dir() {
     namespace fs = std::filesystem;
     const char* binary = getBinaryFilename();
     if (!binary || !*binary) return {};
     fs::path dir = fs::path(binary).parent_path();
-    for (fs::path candidate : {dir / "resources" / "models", dir / ".." / "Resources" / "models", dir / "g2m-models"}) {
+    for (fs::path candidate : {dir / "resources" / "models", dir / ".." / "Resources" / "models", dir / "midiriff-models"}) {
         std::error_code ec;
         if (fs::is_directory(candidate, ec)) return candidate.lexically_normal().string();
     }
@@ -158,14 +158,14 @@ public:
     }
 
 protected:
-    const char* getLabel() const override { return "g2m"; }
+    const char* getLabel() const override { return "midiriff"; }
     const char* getDescription() const override {
         return "Real-time guitar to MIDI: a DI electric guitar signal in (48 kHz, passed through a noise gate), MIDI "
                "note-on (with velocity) and note-off out, from a neural network note model, as plain MIDI on one "
                "channel or as MPE with one channel per string. Choose a .g2m model file with the Model setting.";
     }
-    const char* getMaker() const override { return "guitar-2-midi"; }
-    const char* getHomePage() const override { return "https://github.com/gwaggott/g2m-player"; }
+    const char* getMaker() const override { return "MidiRiff"; }
+    const char* getHomePage() const override { return "https://github.com/gwaggott/midiriff"; }
     const char* getLicense() const override { return "GPL-3.0-or-later"; }
     uint32_t getVersion() const override { return d_version(G2M_VERSION_MAJOR, G2M_VERSION_MINOR, G2M_VERSION_PATCH); }
 
@@ -340,7 +340,7 @@ private:
     std::string resolve(const std::string& value) const {
         if (value.compare(0, sizeof kBundledPrefix - 1, kBundledPrefix) != 0) return value;
         if (models_dir_.empty()) {
-            d_stderr2("guitar-2-midi: no bundled models folder for %s", value.c_str());
+            d_stderr2("MidiRiff: no bundled models folder for %s", value.c_str());
             return {};
         }
         return models_dir_ + "/" + value.substr(sizeof kBundledPrefix - 1) + ".g2m";
@@ -608,7 +608,7 @@ private:
     bool load(const char* path, g2m::Transcriber*& out, Resampling*& resampling, int& format) {
         g2m::LoadResult r = g2m::load_model(path);
         if (!r.model) {
-            d_stderr2("guitar-2-midi: %s", r.error.c_str());
+            d_stderr2("MidiRiff: %s", r.error.c_str());
             return false;
         }
         out = nullptr;
@@ -618,14 +618,14 @@ private:
         int model_rate = r.model->config.sample_rate;
         if (rate != model_rate) {
             if (!g2m::Resampler::supported(rate, model_rate)) {
-                d_stderr2("guitar-2-midi: %s is for %d Hz and can't be resampled from %d Hz: no MIDI output", path,
+                d_stderr2("MidiRiff: %s is for %d Hz and can't be resampled from %d Hz: no MIDI output", path,
                           model_rate, rate);
                 return true;
             }
             resampling = new Resampling(rate, model_rate);
         }
         out = new g2m::Transcriber(std::shared_ptr<const g2m::Model>(std::move(r.model)));
-        d_stdout("guitar-2-midi: loaded %s", path);
+        d_stdout("MidiRiff: loaded %s", path);
         return true;
     }
 

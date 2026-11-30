@@ -21,7 +21,7 @@ bool same(const Preset& a, const Preset& b) {
 // An empty folder for one test, removed afterwards
 struct TempDir {
     fs::path path;
-    explicit TempDir(const char* name) : path(fs::temp_directory_path() / ("g2m-test-presets-" + std::string(name))) {
+    explicit TempDir(const char* name) : path(fs::temp_directory_path() / ("midiriff-test-presets-" + std::string(name))) {
         fs::remove_all(path);
     }
     ~TempDir() { fs::remove_all(path); }
@@ -56,17 +56,17 @@ TEST(rejects_what_it_cannot_read) {
         CHECK(same(kept, p));  // unchanged
     };
     rejects("{", "");
-    rejects(R"({"format": "something else", "version": 1, "name": "x", "parameters": {}})", "not a guitar-2-midi preset");
-    rejects(R"({"version": 1, "name": "x", "parameters": {}})", "not a guitar-2-midi preset");
-    rejects(R"({"format": "guitar-2-midi preset", "name": "x", "parameters": {}})", "no preset version");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 0, "name": "x", "parameters": {}})", "no preset version");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 2, "name": "x", "parameters": {}})", "newer version");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 1, "name": "", "parameters": {}})", "no preset name");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 1, "parameters": {}})", "no preset name");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 1, "name": "x", "model": 3, "parameters": {}})", "model");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 1, "name": "x"})", "no parameters");
-    rejects(R"({"format": "guitar-2-midi preset", "version": 1, "name": "x", "parameters": {"a": "1"}})", "a is not a number");
-    CHECK(g2m::presets::from_json(R"({"format": "guitar-2-midi preset", "version": 1, "name": "x", "parameters": {},
+    rejects(R"({"format": "something else", "version": 1, "name": "x", "parameters": {}})", "not a MidiRiff preset");
+    rejects(R"({"version": 1, "name": "x", "parameters": {}})", "not a MidiRiff preset");
+    rejects(R"({"format": "MidiRiff preset", "name": "x", "parameters": {}})", "no preset version");
+    rejects(R"({"format": "MidiRiff preset", "version": 0, "name": "x", "parameters": {}})", "no preset version");
+    rejects(R"({"format": "MidiRiff preset", "version": 2, "name": "x", "parameters": {}})", "newer version");
+    rejects(R"({"format": "MidiRiff preset", "version": 1, "name": "", "parameters": {}})", "no preset name");
+    rejects(R"({"format": "MidiRiff preset", "version": 1, "parameters": {}})", "no preset name");
+    rejects(R"({"format": "MidiRiff preset", "version": 1, "name": "x", "model": 3, "parameters": {}})", "model");
+    rejects(R"({"format": "MidiRiff preset", "version": 1, "name": "x"})", "no parameters");
+    rejects(R"({"format": "MidiRiff preset", "version": 1, "name": "x", "parameters": {"a": "1"}})", "a is not a number");
+    CHECK(g2m::presets::from_json(R"({"format": "MidiRiff preset", "version": 1, "name": "x", "parameters": {},
                                       "added later": true})", p, error));  // other keys ignored
 }
 
@@ -121,14 +121,42 @@ TEST(user_dir) {
     const char* old_config = std::getenv("XDG_CONFIG_HOME");
     std::string saved = old_config ? old_config : "";
     setenv("XDG_CONFIG_HOME", "/cfg", 1);
-    CHECK(g2m::presets::user_dir() == "/cfg/guitar-2-midi/presets");
+    CHECK(g2m::presets::user_dir() == "/cfg/midiriff/presets");
     setenv("XDG_CONFIG_HOME", "relative", 1);  // not absolute: ignored, as the XDG spec says
     std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
-    CHECK(g2m::presets::user_dir() == home + "/.config/guitar-2-midi/presets");
+    CHECK(g2m::presets::user_dir() == home + "/.config/midiriff/presets");
     unsetenv("XDG_CONFIG_HOME");
-    CHECK(g2m::presets::user_dir() == home + "/.config/guitar-2-midi/presets");
+    CHECK(g2m::presets::user_dir() == home + "/.config/midiriff/presets");
+    setenv("XDG_CONFIG_HOME", "/cfg", 1);
+    CHECK(g2m::presets::old_user_dir() == "/cfg/guitar-2-midi/presets");
+    unsetenv("XDG_CONFIG_HOME");
     if (old_config) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
 #endif
+}
+
+TEST(reads_old_format) {
+    Preset p;
+    std::string error;
+    CHECK(g2m::presets::from_json(R"({"format": "guitar-2-midi preset", "version": 1, "name": "Old",
+                                      "parameters": {"bend_mode": 2}})", p, error));
+    CHECK(p.name == "Old" && p.parameters.size() == 1);
+}
+
+TEST(migrate) {
+    TempDir old_dir("migrate-old"), new_dir("migrate-new");
+    CHECK(!g2m::presets::migrate(old_dir.str(), new_dir.str()));  // nothing to move
+    CHECK(!fs::exists(new_dir.path));
+    fs::create_directories(old_dir.path);
+    write(old_dir.path / "Old.json", R"({"format": "guitar-2-midi preset", "version": 1, "name": "Old", "parameters": {}})");
+    write(old_dir.path / "notes.txt", "not a preset");
+    CHECK(g2m::presets::migrate(old_dir.str(), new_dir.str()));
+    auto listed = g2m::presets::list(new_dir.str());
+    CHECK(listed.size() == 1 && listed[0].name == "Old");
+    CHECK(!fs::exists(new_dir.path / "notes.txt"));
+    CHECK(fs::exists(old_dir.path / "Old.json"));  // copied, not moved
+    fs::remove(new_dir.path / "Old.json");
+    CHECK(!g2m::presets::migrate(old_dir.str(), new_dir.str()));  // only once: the new folder exists
+    CHECK(g2m::presets::list(new_dir.str()).empty());
 }
 
 TEST(factory_presets) {

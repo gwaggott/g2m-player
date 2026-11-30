@@ -1,10 +1,10 @@
 #!/bin/bash
-# Start guitar-2-midi on a headless Raspberry Pi: JACK on the audio
+# Start MidiRiff on a headless Raspberry Pi: JACK on the audio
 # interface, mod-host with the player and a synth, and the connections
 #
 #   guitar (dry input) → player → synth → interface outputs
 #
-# Usage: start-g2m.sh [stop]
+# Usage: start-midiriff.sh [stop]
 # Settings below (or in the environment); docs/raspberry-pi.md has the setup.
 set -u
 
@@ -13,13 +13,13 @@ JACK_PERIOD=${JACK_PERIOD:-256}
 JACK_PERIODS=${JACK_PERIODS:-3}
 DRY_INPUT=${DRY_INPUT:-system:capture_5}     # the HX Stomp's dry guitar signal
 OUTPUTS=${OUTPUTS:-"system:playback_1 system:playback_2"}
-PLAYER=https://github.com/gwaggott/guitar-2-midi#player
+PLAYER=https://github.com/gwaggott/midiriff
 SYNTH=${SYNTH:-http://synthv1.sourceforge.net/lv2}
 SYNTH_OUTPUTS=${SYNTH_OUTPUTS:-"Out_L Out_R"}
 SYNTH_MIDI=${SYNTH_MIDI:-in}
 INPUT_GAIN=${INPUT_GAIN:-12}                 # dB: the HX Stomp's dry signal is quiet (docs/raspberry-pi.md)
 PORT=5555
-LOGS=${LOGS:-$HOME/g2m-logs}
+LOGS=${LOGS:-$HOME/midiriff-logs}
 
 if [ "${1:-}" = stop ]; then
     pkill -x mod-host
@@ -77,4 +77,4 @@ for i in "${!synth_outputs[@]}"; do
     cmds+=("connect effect_1:${synth_outputs[$i]} ${outputs[$i]}")
 done
 mh "${cmds[@]}" || exit 1
-echo "guitar-2-midi running: $DRY_INPUT → player → $SYNTH → $OUTPUTS (logs in $LOGS)"
+echo "MidiRiff running: $DRY_INPUT → player → $SYNTH → $OUTPUTS (logs in $LOGS)"

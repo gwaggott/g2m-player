@@ -1,6 +1,6 @@
-# Guitar to MIDI: installing
+# MidiRiff: installing
 
-Guitar to MIDI turns a DI electric guitar signal into MIDI notes, in real
+MidiRiff turns a DI electric guitar signal into MIDI notes, in real
 time, with a small neural network. Put it on the track that carries your
 guitar's DI signal and send its MIDI output to a synth.
 
@@ -14,18 +14,18 @@ your host.
 
 | Format | Linux | Windows | macOS |
 |---|---|---|---|
-| VST3: `VST3/g2m.vst3` | `~/.vst3/` | `C:\Program Files\Common Files\VST3\` | `~/Library/Audio/Plug-Ins/VST3/` |
-| CLAP: `CLAP/g2m.clap` | `~/.clap/` | `C:\Program Files\Common Files\CLAP\` | `~/Library/Audio/Plug-Ins/CLAP/` |
-| LV2: `LV2/g2m.lv2` | `~/.lv2/` | `%APPDATA%\LV2\` | `~/Library/Audio/Plug-Ins/LV2/` |
+| VST3: `VST3/midiriff.vst3` | `~/.vst3/` | `C:\Program Files\Common Files\VST3\` | `~/Library/Audio/Plug-Ins/VST3/` |
+| CLAP: `CLAP/midiriff.clap` | `~/.clap/` | `C:\Program Files\Common Files\CLAP\` | `~/Library/Audio/Plug-Ins/CLAP/` |
+| LV2: `LV2/midiriff.lv2` | `~/.lv2/` | `%APPDATA%\LV2\` | `~/Library/Audio/Plug-Ins/LV2/` |
 
-If `CLAP/` has a `g2m-models` folder, copy it next to `g2m.clap`. The
+If `CLAP/` has a `midiriff-models` folder, copy it next to `midiriff.clap`. The
 standalone app runs from its own folder, with `resources/` beside it.
 
 **macOS:** the builds aren't signed, so macOS blocks them at first. After
 copying, clear the quarantine flag in Terminal, for example:
 
 ```
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/g2m.vst3
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/midiriff.vst3
 ```
 
 **Windows:** the builds aren't signed, so SmartScreen may warn before the
@@ -47,9 +47,9 @@ standalone app runs.
 - **Input level:** the meter's green band is the level the model was
   trained on. Use Input Gain to bring your guitar into it.
 - **Presets** you save are files, shared by every format:
-  `~/.config/guitar-2-midi/presets/` on Linux,
-  `%APPDATA%\guitar-2-midi\presets\` on Windows,
-  `~/Library/Application Support/guitar-2-midi/presets/` on macOS.
+  `~/.config/midiriff/presets/` on Linux,
+  `%APPDATA%\midiriff\presets\` on Windows,
+  `~/Library/Application Support/midiriff/presets/` on macOS.
 - **CPU:** one instance uses about a third of a fast desktop core, and
   more on a laptop or an efficiency core. Check your host's CPU meter.
 

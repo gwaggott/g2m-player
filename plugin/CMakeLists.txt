@@ -1,20 +1,20 @@
-# The player plugin, built with DPF (external/dpf) into ${CMAKE_BINARY_DIR}/bin:
-# g2m.lv2, g2m.vst3, g2m.clap and the standalone g2m (JACK, or the native audio fallback)
+# The player plugin, MidiRiff, built with DPF (external/dpf) into ${CMAKE_BINARY_DIR}/bin:
+# midiriff.lv2, midiriff.vst3, midiriff.clap and the standalone midiriff (JACK, or the native audio fallback)
 set(G2M_PLUGIN_FORMATS lv2 vst3 clap jack CACHE STRING "DPF targets to build")
 
-dpf_add_plugin(g2m
+dpf_add_plugin(midiriff
   TARGETS ${G2M_PLUGIN_FORMATS}
   FILES_DSP g2m_plugin.cpp
   FILES_UI g2m_ui.cpp ui/LVGL.cpp
   USE_FILE_BROWSER)
 
-target_include_directories(g2m PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
+target_include_directories(midiriff PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
                                       ${CMAKE_CURRENT_SOURCE_DIR}/ui)  # LVGL.hpp, DISTRHO_UI_CUSTOM_INCLUDE_PATH
-target_link_libraries(g2m PUBLIC lvgl::lvgl)
+target_link_libraries(midiriff PUBLIC lvgl::lvgl)
 set_target_properties(dgl-opengl PROPERTIES CXX_EXTENSIONS ON)  # DPF's WebViewImpl.cpp uses typeof
 if("lv2" IN_LIST G2M_PLUGIN_FORMATS)
-  add_custom_command(TARGET g2m-lv2 POST_BUILD  # after DPF's ttl generator
-    COMMAND ${CMAKE_COMMAND} -DFILE=${CMAKE_BINARY_DIR}/bin/g2m.lv2/presets.ttl -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/fix_lv2_presets.cmake
+  add_custom_command(TARGET midiriff-lv2 POST_BUILD  # after DPF's ttl generator
+    COMMAND ${CMAKE_COMMAND} -DFILE=${CMAKE_BINARY_DIR}/bin/midiriff.lv2/presets.ttl -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/fix_lv2_presets.cmake
     VERBATIM)
 endif()
 
@@ -49,9 +49,9 @@ ${bundled_names}    nullptr,
 };
 ")
 set(bundled_dirs
-  ${CMAKE_BINARY_DIR}/bin/g2m.lv2/resources/models
-  ${CMAKE_BINARY_DIR}/bin/g2m.vst3/Contents/Resources/models
-  ${CMAKE_BINARY_DIR}/bin/g2m-models
+  ${CMAKE_BINARY_DIR}/bin/midiriff.lv2/resources/models
+  ${CMAKE_BINARY_DIR}/bin/midiriff.vst3/Contents/Resources/models
+  ${CMAKE_BINARY_DIR}/bin/midiriff-models
   ${CMAKE_BINARY_DIR}/bin/resources/models)
 file(REMOVE_RECURSE ${bundled_dirs})
 if(bundled_files)
@@ -59,28 +59,28 @@ if(bundled_files)
     file(COPY ${bundled_files} DESTINATION ${dir})
   endforeach()
 endif()
-target_link_libraries(g2m PUBLIC g2m_core g2m_presets)
+target_link_libraries(midiriff PUBLIC g2m_core g2m_presets)
 if(WIN32)
-  target_link_libraries(g2m PUBLIC winmm)  # timeGetTime, for DPF's d_gettime_ms (the UI)
+  target_link_libraries(midiriff PUBLIC winmm)  # timeGetTime, for DPF's d_gettime_ms (the UI)
 endif()
-target_compile_definitions(g2m PUBLIC
+target_compile_definitions(midiriff PUBLIC
   G2M_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
   G2M_VERSION_MINOR=${PROJECT_VERSION_MINOR}
   G2M_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 
 set(G2M_PLUGIN_BIN ${CMAKE_BINARY_DIR}/bin)
-set(G2M_LV2_BUNDLE ${G2M_PLUGIN_BIN}/g2m.lv2)
-set(G2M_LV2_INSTALL_DIR "$ENV{HOME}/.lv2" CACHE PATH "Where `cmake --install` puts g2m.lv2")
-set(G2M_VST3_INSTALL_DIR "$ENV{HOME}/.vst3" CACHE PATH "Where `cmake --install` puts g2m.vst3")
-set(G2M_CLAP_INSTALL_DIR "$ENV{HOME}/.clap" CACHE PATH "Where `cmake --install` puts g2m.clap")
+set(G2M_LV2_BUNDLE ${G2M_PLUGIN_BIN}/midiriff.lv2)
+set(G2M_LV2_INSTALL_DIR "$ENV{HOME}/.lv2" CACHE PATH "Where `cmake --install` puts midiriff.lv2")
+set(G2M_VST3_INSTALL_DIR "$ENV{HOME}/.vst3" CACHE PATH "Where `cmake --install` puts midiriff.vst3")
+set(G2M_CLAP_INSTALL_DIR "$ENV{HOME}/.clap" CACHE PATH "Where `cmake --install` puts midiriff.clap")
 install(DIRECTORY ${G2M_LV2_BUNDLE} DESTINATION ${G2M_LV2_INSTALL_DIR} OPTIONAL)
-install(DIRECTORY ${G2M_PLUGIN_BIN}/g2m.vst3 DESTINATION ${G2M_VST3_INSTALL_DIR} OPTIONAL)
+install(DIRECTORY ${G2M_PLUGIN_BIN}/midiriff.vst3 DESTINATION ${G2M_VST3_INSTALL_DIR} OPTIONAL)
 if(APPLE)  # a bundle (folder) on macOS, a file elsewhere
-  install(DIRECTORY ${G2M_PLUGIN_BIN}/g2m.clap DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
+  install(DIRECTORY ${G2M_PLUGIN_BIN}/midiriff.clap DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
 else()
-  install(FILES ${G2M_PLUGIN_BIN}/g2m.clap DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
+  install(FILES ${G2M_PLUGIN_BIN}/midiriff.clap DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
 endif()
-install(DIRECTORY ${G2M_PLUGIN_BIN}/g2m-models DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
+install(DIRECTORY ${G2M_PLUGIN_BIN}/midiriff-models DESTINATION ${G2M_CLAP_INSTALL_DIR} OPTIONAL)
 
 add_executable(test_presets test/test_presets.cpp)
 target_link_libraries(test_presets PRIVATE g2m_presets g2m_check)
@@ -101,14 +101,14 @@ if(LILV_FOUND AND LV2_FOUND AND "lv2" IN_LIST G2M_PLUGIN_FORMATS)
   # -Wno-mismatched-new-delete: GCC flags allocations.h's replacement operator delete (malloc / free) once inlined here;
   # -Wno-dangling-pointer: lv2_atom_forge keeps a pointer to the caller's frame until it is popped
   target_compile_options(test_lv2_plugin PRIVATE ${G2M_WARNINGS} -Wno-mismatched-new-delete -Wno-dangling-pointer)
-  add_dependencies(test_lv2_plugin g2m-lv2)
+  add_dependencies(test_lv2_plugin midiriff-lv2)
   add_test(NAME lv2_plugin COMMAND test_lv2_plugin)
 else()
   message(STATUS "lilv or the LV2 headers not found: no LV2 plugin test")
 endif()
 
 # A zip of the built formats for others to install (packaging/package.cmake):
-# build/package/g2m-player-<version>-<os>-<arch>.zip. A build that
+# build/package/midiriff-<version>-<os>-<arch>.zip. A build that
 # bundles models packages only with G2M_PACKAGE_SHAREABLE on.
 option(G2M_PACKAGE_SHAREABLE "Every bundled model may be shared: allow packaging this build" OFF)
 if(APPLE AND CMAKE_OSX_ARCHITECTURES MATCHES ";")
@@ -125,12 +125,12 @@ string(TOLOWER "${CMAKE_SYSTEM_NAME}" package_os)
 if(package_os STREQUAL "darwin")
   set(package_os macos)
 endif()
-add_custom_target(g2m-package
+add_custom_target(midiriff-package
   COMMAND ${CMAKE_COMMAND} -DBIN=${G2M_PLUGIN_BIN} -DOUT_DIR=${CMAKE_BINARY_DIR}/package
-    -DNAME=g2m-player-${PROJECT_VERSION}-${package_os}-${package_arch}
+    -DNAME=midiriff-${PROJECT_VERSION}-${package_os}-${package_arch}
     -DSOURCE=${PROJECT_SOURCE_DIR} "-DMODELS=${G2M_BUNDLED_MODELS}" -DSHAREABLE=${G2M_PACKAGE_SHAREABLE}
     -P ${PROJECT_SOURCE_DIR}/packaging/package.cmake
   VERBATIM)
 foreach(format ${G2M_PLUGIN_FORMATS})
-  add_dependencies(g2m-package g2m-${format})
+  add_dependencies(midiriff-package midiriff-${format})
 endforeach()

@@ -1,6 +1,11 @@
-# Guitar audio → MIDI: player
+# MidiRiff
 
-Runs a neural note model in real time:
+Polyphonic guitar to MIDI with a neural network. Formerly `g2m-player`,
+renamed in v1.0-alpha3 so as not to be confused with the Sonuus G2M (a
+monophonic hardware converter); the core library, the tools and the `.g2m`
+model format keep the name g2m.
+
+MidiRiff runs a neural note model in real time:
 a DI electric guitar signal in (mono; resampled to the model's 48 kHz at
 other rates), MIDI note-on (with velocity) and note-off out, with no
 latency beyond the model's own (and about 0.4 ms for the resampler). The MIDI is
@@ -17,7 +22,7 @@ a Raspberry Pi class board. It builds and passes its tests on Linux, Windows (MS
 plan for a release others can install is
 [docs/release-plan.md](docs/release-plan.md).
 
-![The plugin's window: the model, the input level and gate, the MIDI output mode and bends, sustain, the audio output, and the notes on](g2m-player.png)
+![The plugin's window: the model, the input level and gate, the MIDI output mode and bends, sustain, the audio output, and the notes on](midiriff.png)
 
 The core library matches the model's NumPy reference implementation
 (part of the training code, which isn't public yet) exactly. On seven real recordings (474 s, 1,393 notes) its
@@ -44,11 +49,11 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-The plugins go to `build/bin/`: `g2m.lv2`, `g2m.vst3`, `g2m.clap` and the
-standalone `g2m`. `-DG2M_PLUGIN_FORMATS="lv2;clap"` builds fewer formats.
+The plugins go to `build/bin/`: `midiriff.lv2`, `midiriff.vst3`, `midiriff.clap` and the
+standalone `midiriff`. `-DG2M_PLUGIN_FORMATS="lv2;clap"` builds fewer formats.
 
 To bundle models, list them, the default first; each format gets a copy
-in its resources folder (`g2m-models/` next to the `.clap` file):
+in its resources folder (`midiriff-models/` next to the `.clap` file):
 
 ```bash
 cmake -B build/local -DG2M_BUNDLED_MODELS="models/mdm-pitch-offset.g2m;models/mpe-on-ow.g2m"
@@ -59,10 +64,10 @@ Bundle only models you may share in a build you give to others
 
 ### Packages and CI
 
-`cmake --build build --target g2m-package` zips the built formats, a
+`cmake --build build --target midiriff-package` zips the built formats, a
 folder each, with `packaging/INSTALL.md` (where each format goes, per OS),
 `THIRD_PARTY.md` and the third-party licences, as
-`build/package/g2m-player-<version>-<os>-<arch>.zip`
+`build/package/midiriff-<version>-<os>-<arch>.zip`
 (`packaging/package.cmake`). It refuses a build that bundles models unless
 it's configured with `-DG2M_PACKAGE_SHAREABLE=ON`, which says every
 bundled model may be shared.
@@ -88,7 +93,7 @@ last as its release assets.
 
 The LV2 plugin runs headless on a Raspberry Pi 4 with a synth, in
 mod-host under JACK: [`docs/raspberry-pi.md`](docs/raspberry-pi.md), with
-`packaging/raspberry-pi/start-g2m.sh` to start it. It needs a format
+`packaging/raspberry-pi/start-midiriff.sh` to start it. It needs a format
 version 6 (float16) model, as the bundled one is (projected too): it
 takes 38 % of the Pi 4's real-time budget.
 
@@ -120,14 +125,15 @@ reference before relying on it; see [Checking against the reference](#checking-a
 
 Install the plugins into `~/.lv2`, `~/.vst3` and `~/.clap` (or set
 `G2M_LV2_INSTALL_DIR`, `G2M_VST3_INSTALL_DIR`, `G2M_CLAP_INSTALL_DIR` when
-configuring). An older LV2 build installed from `lv2-plugin/` leaves
-`g2m.so` and `g2m.ttl` in `~/.lv2/g2m.lv2`, so remove that folder first:
+configuring). Builds from before the rename (v1.0-alpha2 and earlier) are
+installed as `g2m.lv2`, `g2m.vst3` and `g2m.clap`: remove them, or hosts
+list both:
 
 ```bash
-rm -rf ~/.lv2/g2m.lv2 && cmake --install build
+rm -rf ~/.lv2/g2m.lv2 ~/.vst3/g2m.vst3 ~/.clap/g2m.clap ~/.clap/g2m-models && cmake --install build
 ```
 
-Then rescan plugins in your host and insert **Guitar to MIDI** on a
+Then rescan plugins in your host and insert **MidiRiff** on a
 track that carries the DI guitar. Any common sample rate works (8 to
 384 kHz, e.g. 44.1, 48, 88.2, 96 kHz): at a rate other than the model's
 48 kHz, the audio the model hears is resampled, which delays the MIDI by
@@ -216,9 +222,9 @@ as** saves the current controls and model as a preset file, **Save**
 overwrites the chosen one and **Delete** removes it; a `*` after the name
 means a control has changed since it was chosen. Picking a preset again
 undoes the changes. Preset files are JSON, one per preset, in
-`~/.config/guitar-2-midi/presets/` (`$XDG_CONFIG_HOME` if set;
-`%APPDATA%\guitar-2-midi\presets` on Windows,
-`~/Library/Application Support/guitar-2-midi/presets` on macOS), so they
+`~/.config/midiriff/presets/` (`$XDG_CONFIG_HOME` if set;
+`%APPDATA%\midiriff\presets` on Windows,
+`~/Library/Application Support/midiriff/presets` on macOS), so they
 work in every host and format. A preset whose model is missing keeps the
 current model, with a warning. Hosts' own presets work too, and save the
 plugin's whole state.
@@ -280,15 +286,17 @@ rules.
 Outside a DAW:
 
 ```bash
-jalv.gtk3 'https://github.com/gwaggott/guitar-2-midi#player'   # then connect its MIDI out to a synth
+jalv.gtk3 'https://github.com/gwaggott/midiriff'   # then connect its MIDI out to a synth
 ```
 
-The LV2 plugin's URI is `https://github.com/gwaggott/guitar-2-midi#player`.
-Hosts store it in projects, so it never changes. Projects saved with the
-LV2 plugin before DPF (2026-11-01) find the plugin and its controls (by
-symbol), but the model was saved under a different key: choose it again.
+The LV2 plugin's URI is `https://github.com/gwaggott/midiriff`.
+Hosts store it in projects, so it never changes. It, the CLAP ID and the
+VST3 ID changed once, with the rename to MidiRiff in v1.0-alpha3: projects
+saved with an earlier version don't find the plugin, so insert MidiRiff
+again. User presets move across by themselves the first time the window
+opens (copied from the old `guitar-2-midi` folder).
 
-The standalone `g2m` has no window yet (it comes with the UI). With a
+The standalone `midiriff` has no window yet (it comes with the UI). With a
 JACK server running it opens JACK ports; without one it can't be set up.
 
 ## Command-line tools
