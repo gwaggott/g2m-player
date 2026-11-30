@@ -1,4 +1,4 @@
-// An offline LV2 host (lilv) that runs the built g2m.lv2 bundle and checks
+// An offline LV2 host (lilv) that runs the built midiriff.lv2 bundle and checks
 // its MIDI against the core library's Transcriber on the same audio.
 
 #include <g2m/bend_mode.h>

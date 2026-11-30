@@ -14,7 +14,7 @@
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-// guitar-2-midi: copied from DPF-Widgets generic/LVGL.hpp at 730da63 and
+// MidiRiff: copied from DPF-Widgets generic/LVGL.hpp at 730da63 and
 // changed (marked "g2m"): makeCurrent() and onCharacterInput().
 
 #pragma once

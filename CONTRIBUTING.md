@@ -1,6 +1,6 @@
 # Contributing
 
-g2m-player is an alpha, maintained by one person in spare time, so
+MidiRiff is an alpha, maintained by one person in spare time, so
 replies may be slow.
 
 ## Reports
@@ -8,7 +8,7 @@ replies may be slow.
 Bug reports are the most helpful contribution, especially from hosts and
 systems other than Linux with REAPER: the Windows and macOS builds pass
 CI but have had little use yet. Please use the
-[bug report form](https://github.com/gwaggott/g2m-player/issues/new?template=bug_report.yml).
+[bug report form](https://github.com/gwaggott/midiriff/issues/new?template=bug_report.yml).
 If the notes are wrong, a short DI recording of what you played helps
 most.
 

@@ -4,7 +4,7 @@
 
 Please report security problems privately, not in a public issue: use
 **Report a vulnerability** on the repository's
-[Security tab](https://github.com/gwaggott/g2m-player/security/advisories/new).
+[Security tab](https://github.com/gwaggott/midiriff/security/advisories/new).
 
 Include what's affected (version, OS, plugin format and host), how to
 reproduce it and what it allows. A file that triggers it, such as a

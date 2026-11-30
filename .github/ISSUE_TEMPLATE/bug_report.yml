@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying g2m-player. It's an alpha, so reports from real setups are the most useful thing you can send.
-        For a security problem, don't open an issue: see the [security policy](https://github.com/gwaggott/g2m-player/security/policy).
+        Thanks for trying MidiRiff. It's an alpha, so reports from real setups are the most useful thing you can send.
+        For a security problem, don't open an issue: see the [security policy](https://github.com/gwaggott/midiriff/security/policy).
   - type: textarea
     id: what
     attributes:

@@ -1,6 +1,6 @@
 /**
  * @file lv_conf.h
- * guitar-2-midi: LVGL 9.4.0's lv_conf_template.h with the settings DPF-Widgets'
+ * MidiRiff: LVGL 9.4.0's lv_conf_template.h with the settings DPF-Widgets'
  * LVGL wrapper requires (32-bit colour, the C library, 1 ms refresh, custom
  * globals, the private API), more fonts, and no demos or examples.
  * Configuration file for v9.4.0
