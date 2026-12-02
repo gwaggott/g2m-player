@@ -31,7 +31,7 @@ agree on the approach before you spend time on it.
 
 ## Models
 
-The bundled model (`models/v1-0-alpha2.g2m`, CC BY 4.0, see `MODELS.md`)
-is made by training code that isn't public, so model files and changes
+The bundled models (`models/v1-0-alpha2-lite.g2m` and `models/v1-0-alpha2.g2m`, CC BY 4.0, see `MODELS.md`)
+are made by training code that isn't public, so model files and changes
 to how models are trained can't be accepted here. Reports of what a
 model gets wrong are very welcome.
