@@ -14,8 +14,8 @@ playing.
 ## Build
 
 CI's `linux-arm64` job (`.github/workflows/player.yml`) builds every format
-for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha2.g2m`
-bundled and a `raspberry-pi/` folder (`start-midiriff.sh` and this file):
+for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha2-lite.g2m` (the default) and
+`v1-0-alpha2.g2m` bundled and a `raspberry-pi/` folder (`start-midiriff.sh` and this file):
 copy its `LV2/midiriff.lv2` to `~/.lv2` on the Pi. It is built on Ubuntu 22.04,
 whose older C library also runs on Raspberry Pi OS (Debian 12 and 13).
 Untried on the Pi so far.
@@ -43,7 +43,9 @@ for the Pi only, not to be shared. The shareable `models/v1-0-alpha2.g2m`
 is version 6 too, projected at 0.999 (1.05 M MACs per block). On the Pi
 (2026-11-28, `g2m-bench`): 509 µs per block, 38 % of the budget, with the
 rational `tanh` (547 µs, 41 %, before it; `performance-plan.md`, step 5).
-Its predecessor `v1-0-alpha` (1.04 M MACs), on the Pi
+The default `v1-0-alpha2-lite.g2m` (v1.0-alpha4; 676 k MACs, 1.34 MB),
+on the Pi (2026-12-02, `g2m-bench --seconds 30`): 323–339 µs per block,
+25 % of the budget, p99 397–428 µs. Its predecessor `v1-0-alpha` (1.04 M MACs), on the Pi
 (2026-11-23, `g2m-bench`): 543 µs per block, 41 % of the
 budget (`mdm-pitch-offset-p999-f16` 513 µs, 38 %); MIDI identical to the
 reference on two files, outputs within 2.8e-5. Built there with both

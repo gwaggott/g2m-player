@@ -77,10 +77,11 @@ packages on Linux x86_64 and ARM64 (Ubuntu 22.04; the ARM64 package, with
 a `raspberry-pi/` folder, is for the Raspberry Pi), Windows x64 (MSVC, Ninja) and
 macOS universal (arm64 and x86_64, 10.15 or later) on every push, and
 keeps each zip as a build artifact, as is (not zipped again). Its packages bundle
-one model, `models/v1-0-alpha2.g2m` (the only model in the repository;
-`MODELS.md` has its data and credits), built in a second build directory,
-`build/release`, with `-DG2M_BUNDLED_MODELS=models/v1-0-alpha2.g2m
--DG2M_PACKAGE_SHAREABLE=ON`. The macOS and Windows builds aren't signed.
+two models, `models/v1-0-alpha2-lite.g2m` (the default) and
+`models/v1-0-alpha2.g2m` (the only models in the repository; `MODELS.md`
+has their data and credits), built in a second build directory,
+`build/release`, with `-DG2M_BUNDLED_MODELS="models/v1-0-alpha2-lite.g2m;models/v1-0-alpha2.g2m"
+-DG2M_PACKAGE_SHAREABLE=ON` (the default first). The macOS and Windows builds aren't signed.
 
 `.github/workflows/artifact-cleanup.yml` runs daily and deletes build
 artifacts older than 30 days, keeping those built from a release's tagged
@@ -94,14 +95,15 @@ last as its release assets.
 The LV2 plugin runs headless on a Raspberry Pi 4 with a synth, in
 mod-host under JACK: [`docs/raspberry-pi.md`](docs/raspberry-pi.md), with
 `packaging/raspberry-pi/start-midiriff.sh` to start it. It needs a format
-version 6 (float16) model, as the bundled one is (projected too): it
-takes 38 % of the Pi 4's real-time budget.
+version 6 (float16) model, as the bundled ones are (projected too): the
+default `v1-0-alpha2-lite` takes 25 % of the Pi 4's real-time budget,
+`v1-0-alpha2` 38 %.
 
 ## Models
 
 A model is a `.g2m` file exported by the training code, which isn't
-public yet. The player bundles one, `models/v1-0-alpha2.g2m` (`MODELS.md`),
-and **Load file...** in its window loads others. It reads format versions
+public yet. The player bundles two (`MODELS.md`): `v1-0-alpha2-lite`, the
+default, and `v1-0-alpha2`, chosen in its Model menu; **Load file...** in its window loads others. It reads format versions
 1 to 6: version 5 has projected gated layers, about a quarter fewer
 multiply-adds; version 6 stores the weights as float16, half the size.
 The format's specification is kept with the training code; until that is
@@ -392,6 +394,7 @@ your option) any later version (`LICENSE`). It is distributed in the
 hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
 implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-The bundled model, `models/v1-0-alpha2.g2m`, is under CC BY 4.0
-(`MODELS.md`, with the credits for its training data). The code by
+The bundled models, `models/v1-0-alpha2-lite.g2m` and
+`models/v1-0-alpha2.g2m`, are under CC BY 4.0 (`MODELS.md`, with the
+credits for their training data). The code by
 others in the plugin keeps its own licences (`THIRD_PARTY.md`).

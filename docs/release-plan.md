@@ -608,5 +608,18 @@ Each step is a commit on `player-release` with tests. CI runs from step 7.
    library, its tools and the `.g2m` format keep the name g2m.
    Released as v1.0-alpha3, with the same model as v1.0-alpha2.
 
+   **2026-12-02:** `v1-0-alpha2-lite.g2m` joins it in the repository and
+   CI's packages, as the default (bundled first); `v1-0-alpha2` stays,
+   second in the Model menu. The run `distil-po-c96-g192`: a smaller
+   network (96 channels, GRU 192) trained on the same data with
+   `v1-0-alpha2`'s network as a teacher for its notes and bends, with a
+   decoder tuned for it (`MODELS.md`). 64 % of the multiply-adds, 25 % of
+   the Pi 4's budget against 38 %. Checked against the reference on a
+   GuitarSet solo and a lead take (plain MIDI identical, outputs within
+   4e-5, MPE identical but for 7 of 22,335 bends one 14-bit step apart);
+   tried by the user, who found it about as good. Saved sessions keep
+   their model: the state names a bundled model (`bundled:v1-0-alpha2`),
+   not its place in the menu. Released as v1.0-alpha4.
+
 Steps 2–4 are independent of each other and of the UI. Step 8 is in
 the training code and can run whenever the GPU is free.

@@ -1136,7 +1136,9 @@ TEST(bundled_default_model) {
     host.run_audio(audio, rng);
     CHECK(host.model_loaded == 1 && host.model_format == 2 && host.model_error == 0);
     CHECK(!host.midi.empty());
-    CHECK(host.midi == expected_midi(audio));
+    std::vector<Midi> want = plain_rpn(0, 0);  // the first block plays: RPN 0 first, as Natural sends it
+    for (const Midi& m : expected_midi(audio)) want.push_back(m);
+    CHECK(host.midi == want);
     CHECK(host.run_allocations == 0);
 }
 
@@ -1167,10 +1169,22 @@ TEST(bundled_choice_and_state) {
     if (!state) return;
     Host restored(lv2->plugin, 48000);
     lilv_state_restore(state, restored.instance(), nullptr, nullptr, 0, nullptr);
-    lilv_state_free(state);
     CHECK(restored.saved_model() == "bundled:mpe");
     restored.run_silence(64);
     CHECK(restored.model_loaded == 2);
+
+    // a session saved before a new default was bundled first: its Model
+    // port still says 1, its state names the model now second, which plays
+    Host upgraded(lv2->plugin, 48000);
+    upgraded.model_choice = 1;
+    upgraded.run_silence(64);
+    lilv_state_restore(state, upgraded.instance(), nullptr, nullptr, 0, nullptr);
+    lilv_state_free(state);
+    upgraded.run_silence(64);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));  // the loader thread
+    upgraded.run_silence(64);
+    CHECK(upgraded.saved_model() == "bundled:mpe");
+    CHECK(upgraded.model_loaded == 2 && upgraded.model_format == 3);
 
     host.set_model(kModel);  // a file
     host.run_silence(64);
