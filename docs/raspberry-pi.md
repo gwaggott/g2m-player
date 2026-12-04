@@ -227,3 +227,24 @@ sends, so set it again if that changes.
   with the pedalboard.
 - **A way to switch live / edit mode without ssh** (a small web page, or a
   button on the GPIO pins).
+- **A gig mode: the Pi's own Wi-Fi hotspot** for mod-ui from a phone where
+  there's no known network (considered 2026-12-04, not started). The Pi 4's
+  Wi-Fi can be an access point (NetworkManager reports AP mode):
+  - a NetworkManager hotspot profile (it hands out addresses itself:
+    mod-ui at `http://10.42.0.1:8888/`), set up in edit mode, so it works in
+    live mode;
+  - started automatically when no known network is found within about 30 s
+    of booting, so there's no mode to remember. The one radio can't
+    comfortably join a network and be a hotspot at once;
+  - WPA3 with a strong password is the protection (mod-ui has no login of
+    its own); no MAC whitelist, since phones use a random MAC per network
+    and MACs can be copied anyway. WPA3 as an access point on the Pi's
+    Broadcom firmware is untested: if it won't start, WPA2 with a long
+    random password (20+ characters) is about as safe;
+  - hiding the SSID is optional: it keeps the name out of the audience's
+    Wi-Fi lists but isn't security (phones broadcast the name when looking
+    for it) and can make reconnecting slower;
+  - to check: the phone staying on a network without internet (Android asks;
+    iOS may send `.local` lookups over mobile data, so use the IP), a fixed
+    channel (2.4 GHz is crowded at venues; 5 GHz on a non-DFS channel,
+    36–48), and no xruns with mod-ui open on the phone.
