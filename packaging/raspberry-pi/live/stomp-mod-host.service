@@ -1,0 +1,19 @@
+[Unit]
+Description=mod-host on the HX Stomp's JACK
+BindsTo=stomp-jack.service
+After=stomp-jack.service
+PartOf=stomp-live.target
+# stomp-live.target restarts these at once: allow a few tries, then systemd retries later
+StartLimitIntervalSec=30
+StartLimitBurst=10
+
+[Service]
+User=geoff
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# synthv1 starts Qt, which needs a platform even without a display
+Environment=QT_QPA_PLATFORM=offscreen
+ExecStartPre=/usr/bin/timeout 15 /usr/bin/jack_wait -w
+ExecStart=/usr/local/bin/mod-host -n -p 5555 -f 5556
+Restart=on-failure
+RestartSec=2

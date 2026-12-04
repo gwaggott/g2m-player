@@ -16,10 +16,13 @@ trained to), plus at most one 1.33 ms block.
 
 The **plugin** is built with [DPF](https://github.com/DISTRHO/DPF) as LV2,
 VST3, CLAP and a standalone app, from one source. It is a thin layer over
-a portable **C++17 core library**, which other targets can reuse, such as
-a Raspberry Pi class board. It builds and passes its tests on Linux, Windows (MSVC) and macOS
-(universal) in CI, but has been tried in hosts only on Linux. The
-plan for a release others can install is
+a portable **C++17 core library**, which other targets can reuse. The
+LV2 plugin also runs headless on a Raspberry Pi 4 (see
+[Raspberry Pi](#raspberry-pi)). It builds and passes its tests on Linux,
+Windows (MSVC) and macOS (universal) in CI, but has been tried in hosts
+only on Linux. Packages for each are on the
+[releases page](https://github.com/gwaggott/midiriff/releases), with
+`INSTALL.md` inside; the plan behind them is
 [docs/release-plan.md](docs/release-plan.md).
 
 ![The plugin's window: the model, the input level and gate, the MIDI output mode and bends, sustain, the audio output, and the notes on](midiriff.png)
@@ -39,7 +42,8 @@ Ubuntu 24.04:
 
 ```bash
 git submodule update --init --recursive
-sudo apt install build-essential cmake lv2-dev liblilv-dev lilv-utils libjack-jackd2-dev
+sudo apt install build-essential cmake pkg-config lv2-dev liblilv-dev lilv-utils libjack-jackd2-dev \
+  libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libdbus-1-dev
 sudo apt install jalv sordi   # optional: run the plugin outside a DAW, validate its TTL
 ```
 
@@ -56,7 +60,7 @@ To bundle models, list them, the default first; each format gets a copy
 in its resources folder (`midiriff-models/` next to the `.clap` file):
 
 ```bash
-cmake -B build/local -DG2M_BUNDLED_MODELS="models/mdm-pitch-offset.g2m;models/mpe-on-ow.g2m"
+cmake -B build/local -DG2M_BUNDLED_MODELS="models/v1-0-alpha2-lite.g2m;models/my-model.g2m"
 ```
 
 Bundle only models you may share in a build you give to others
@@ -152,10 +156,11 @@ audio effect. Checked so far, all on Linux:
 | REAPER | MIDI out, the window, presets | MIDI out, the window | MIDI out, the window | 2026-11-01 and 2026-11-08 |
 | Carla | MIDI out, the window, presets, sustain on a CC | not found in `~/.vst3` | not found in `~/.clap` | 2026-11-08 |
 | jalv | the window (offscreen, for tests) | | | 2026-11-08 |
+| mod-host and mod-ui, on a Raspberry Pi 4 | MIDI out to a synth, the bundled models, a model file | | | 2026-11-30 and 2026-12-02 |
 | Bitwig, Ardour | not yet | not yet | not yet | |
 
 Presets saved in one format load in another (LV2 to CLAP). The
-standalone app, and hosts on Windows and macOS, are untried.
+standalone app, and hosts on Windows and macOS, are untried in use.
 
 In REAPER: choose the model in the plugin's window, then put an
 instrument after the plugin in the same FX chain to play its MIDI. The
@@ -184,7 +189,7 @@ and automation work too.
 | Sustain Mode | What the sustain pedal does to the notes it sends. **Piano** (the default): notes that end while the pedal is down sound on until it comes up; a note played again is restarted. **Sostenuto**: only the notes sounding when the pedal goes down sound on. **Freeze**: the notes sounding when the pedal goes down sound on, without bends, and no new notes start until it comes up. **Off**. |
 | Sustain CC | The controller on the plugin's MIDI input that works the pedal, on any channel, down at 64 and above: 64 (the default) is a sustain pedal, 66 sostenuto. |
 | Sustain | Holds the pedal down: for automation, or hosts that can't send MIDI to an audio effect. Either this or the CC puts the pedal down. |
-| Onset Threshold | How sure the model must be before a note starts. 0 ("Model default") uses the model's tuned value: 0.45 for the current one. Lower for more notes, higher for fewer false ones. The late fallback, if the model has it, still starts notes the onset misses. |
+| Onset Threshold | How sure the model must be before a note starts. 0 ("Model default") uses the model's tuned value: 0.35 for `v1-0-alpha2-lite`, 0.45 for `v1-0-alpha2`. Lower for more notes, higher for fewer false ones. The late fallback, if the model has it, still starts notes the onset misses. |
 
 | Output | |
 |---|---|
@@ -298,8 +303,9 @@ saved with an earlier version don't find the plugin, so insert MidiRiff
 again. User presets move across by themselves the first time the window
 opens (copied from the old `guitar-2-midi` folder).
 
-The standalone `midiriff` has no window yet (it comes with the UI). With a
-JACK server running it opens JACK ports; without one it can't be set up.
+The standalone `midiriff` opens the plugin's window. With a JACK server
+running it opens JACK ports; without one it falls back to DPF's native
+audio. It hasn't been tried in use yet.
 
 ## Command-line tools
 
@@ -328,14 +334,18 @@ build/core/g2m-bench --model models/M.g2m [--wav IN.wav] [--stages]
   decodes `reference.py --outputs`' outputs instead of running the model,
   for exact comparisons.
 - **`g2m-bench`** measures single-thread time per 64-sample block against
-  its 1,333 µs budget. On an i9-12900F the current model takes 110 µs per
-  block on a performance core (8 % of the budget) and 200 µs on an
-  efficiency core (15 %), and its projected version (`-p999`, format
-  version 5) 90 µs and 180 µs, the same with float16 weights (`-p999-f16`,
-  version 6). On a Raspberry Pi 4 the projected model takes 764 µs (57 %)
-  and its float16 version 513 µs (39 %), as the weights don't fit the Pi's
-  cache; `docs/performance-plan.md` has the measurements
-  and the further steps. `--stages` splits the time between the front end, the gated
+  its 1,333 µs budget. For the bundled models (mean µs per block, with the
+  share of the budget):
+
+  | Machine | `v1-0-alpha2-lite` | `v1-0-alpha2` |
+  |---|---|---|
+  | i9-12900F, performance core | 38 (3 %) | 63 (5 %) |
+  | i9-12900F, efficiency core | 57 (4 %) | 98 (7 %) |
+  | Raspberry Pi 4 | 323–339 (25 %) | 506–511 (38 %) |
+
+  On the Pi, float16 weights (format version 6) matter, as the weights
+  don't fit its cache; `docs/performance-plan.md` has the measurements
+  and the steps that got here. `--stages` splits the time between the front end, the gated
   layers, the GRU, the head and the decoder.
 
 ## Checking against the reference
@@ -359,7 +369,8 @@ change) needs the training code: `core/test/make_vectors.py`, with
 ## Layout
 
 - `core/`: the library (`include/g2m/`: `model.h`, `transcriber.h`,
-  `string_allocator.h`, `mpe.h`, `note_name.h`, `denormals.h`), its tests
+  `string_allocator.h`, `mpe.h`, `sustain.h`, `bend_mode.h`,
+  `noise_gate.h`, `resampler.h`, `note_name.h`, `denormals.h`), its tests
   and test vectors, and the command-line tools. No dependencies beyond the C++ standard library.
 - `plugin/`: the DPF plugin (`g2m_plugin.cpp`, `DistrhoPluginInfo.h`,
   `params.h`), its UI (`g2m_ui.cpp`, LVGL through `ui/`), presets, and an offline test host
@@ -371,17 +382,18 @@ change) needs the training code: `core/test/make_vectors.py`, with
 
 ## Limitations
 
-- Note-on / note-off with velocity only, no pitch bend, as the model
-  was first trained, plus pitch bend with a version 4 model: per note in
-  MPE mode, one note at a time on the channel in plain mode. In MPE mode the string comes from the model's string
-  head when it has one, else from a rule.
-- CPU: about 8 % of the real-time budget on a fast desktop core and 15 %
-  on an efficiency core (SSE2; `docs/performance-plan.md`), but not yet
-  measured on other machines, and too slow for a Raspberry Pi.
-- From the first sessions in REAPER: notes after silence triggered
-  patchily, and the input often needed a lot of gain. The late fallback
-  (format version 2) addresses the first, at the cost of latency on the
-  notes it recovers. How it sounds live is still to be heard.
+- MIDI out is notes with velocity, plus pitch bend from a model with a
+  pitch-offset head (version 4 and later, as the bundled ones): per note
+  in MPE mode, one note at a time on the channel in plain mode. In MPE
+  mode the string comes from the model's string head when it has one,
+  else from a rule.
+- CPU: measured on an Intel desktop (SSE2) and a Raspberry Pi 4 (NEON),
+  above; other machines, Apple silicon included, are unmeasured.
+- Notes after a silence can still start late: the late fallback (format
+  version 2) recovers most onsets the model misses, about 5–30 ms late.
+  A quiet DI signal may need Input Gain to reach the training range.
+- The bundled models' own weaknesses (some bends as chromatic legato
+  notes, subtle vibrato mostly not sent) are in `MODELS.md`.
 
 ## Licence
 

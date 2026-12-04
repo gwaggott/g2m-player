@@ -1,0 +1,41 @@
+#!/bin/sh
+# Switch the Pi between live mode (root filesystem read-only, changes kept in
+# RAM and lost at power-off, so pulling the plug can't corrupt it) and edit
+# mode (writable: save pedalboards, settings, install software). Each switch
+# reboots.
+#
+# Usage: live-mode [status | live | edit]
+set -eu
+
+overlay_now() { grep -q "overlayroot=tmpfs" /proc/cmdline; }
+overlay_conf() { grep -q "overlayroot=tmpfs" /boot/firmware/cmdline.txt; }
+
+case "${1:-status}" in
+status)
+    if overlay_now; then echo "live: read-only, changes are lost at power-off"
+    else echo "edit: writable, changes are kept"; fi
+    if overlay_now && ! overlay_conf; then echo "(edit mode after the next reboot)"; fi
+    if ! overlay_now && overlay_conf; then echo "(live mode after the next reboot)"; fi
+    if findmnt -no OPTIONS /boot/firmware | grep -q "^ro"; then
+        echo "/boot/firmware is read-only: sudo mount -o remount,rw /boot/firmware before a kernel upgrade"
+    fi
+    ;;
+live)
+    overlay_now && { echo "already in live mode"; exit 0; }
+    sync
+    sudo raspi-config nonint enable_bootro      # /boot/firmware read-only too (fstab)
+    sudo raspi-config nonint enable_overlayfs
+    echo "rebooting into live mode"
+    sudo reboot
+    ;;
+edit)
+    overlay_now || { echo "already in edit mode"; exit 0; }
+    sudo raspi-config nonint disable_overlayfs
+    echo "rebooting into edit mode"
+    sudo reboot
+    ;;
+*)
+    echo "usage: live-mode [status | live | edit]" >&2
+    exit 2
+    ;;
+esac
