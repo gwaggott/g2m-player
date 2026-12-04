@@ -1,0 +1,3 @@
+# The HX Stomp's sound card as a systemd device (sys-subsystem-sound-stomp.device),
+# which starts the live chain (stomp-live.target) when the Stomp appears
+SUBSYSTEM=="sound", KERNEL=="card*", ATTRS{idVendor}=="0e41", ATTRS{idProduct}=="4246", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/sys/subsystem/sound/stomp", ENV{SYSTEMD_WANTS}+="stomp-live.target"

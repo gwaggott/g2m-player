@@ -18,7 +18,13 @@ for 64-bit ARM Linux, tests it, and packages it with `v1-0-alpha2-lite.g2m` (the
 `v1-0-alpha2.g2m` bundled and a `raspberry-pi/` folder (`start-midiriff.sh` and this file):
 copy its `LV2/midiriff.lv2` to `~/.lv2` on the Pi. It is built on Ubuntu 22.04,
 whose older C library also runs on Raspberry Pi OS (Debian 12 and 13).
-Untried on the Pi so far.
+
+Tried 2026-12-04 with the v1.0-alpha4 release's
+`midiriff-1.0.0-linux-aarch64.zip` on the Pi above (Debian 13): its
+`midiriff.lv2` copied to `~/.lv2` (no libraries missing), started with
+`start-midiriff.sh`, the bundled `v1-0-alpha2-lite` playing (Plain output,
+Natural bends, Virtual FM-1 as the synth). 2 xruns while the chain started,
+none after, and it played fine (the user).
 
 Or the Pi builds the LV2 plugin itself (about 15 minutes with `-j4`, LVGL
 included). Packages, beyond the LV2, lilv and JACK development ones:
@@ -39,17 +45,19 @@ cmake --build build -j4 && ctest --test-dir build && cmake --install build   # i
 Bundle a format version 6 model: its float16 weights are what make it fit
 on the Pi (`performance-plan.md`, "Float16 weights on the Pi 4"). The
 one above is private (made with IDMT and the MDM Strat), so that build is
-for the Pi only, not to be shared. The shareable `models/v1-0-alpha2.g2m`
-is version 6 too, projected at 0.999 (1.05 M MACs per block). On the Pi
-(2026-11-28, `g2m-bench`): 509 µs per block, 38 % of the budget, with the
-rational `tanh` (547 µs, 41 %, before it; `performance-plan.md`, step 5).
-The default `v1-0-alpha2-lite.g2m` (v1.0-alpha4; 676 k MACs, 1.34 MB),
-on the Pi (2026-12-02, `g2m-bench --seconds 30`): 323–339 µs per block,
-25 % of the budget, p99 397–428 µs. Its predecessor `v1-0-alpha` (1.04 M MACs), on the Pi
-(2026-11-23, `g2m-bench`): 543 µs per block, 41 % of the
-budget (`mdm-pitch-offset-p999-f16` 513 µs, 38 %); MIDI identical to the
-reference on two files, outputs within 2.8e-5. Built there with both
-models bundled, `v1-0-alpha` first (the default).
+for the Pi only, not to be shared. The shareable models, all version 6
+and projected at 0.999, on the Pi (`g2m-bench`, mean per block against the
+1,333 µs budget):
+
+| Model | MACs per block | µs per block | Budget | Measured |
+|---|---|---|---|---|
+| `v1-0-alpha2-lite` (the default since v1.0-alpha4) | 676 k | 323–339 (p99 397–428) | 25 % | 2026-12-02, `--seconds 30` |
+| `v1-0-alpha2` | 1.05 M | 509 | 38 % | 2026-11-28, with the rational `tanh` (547 µs, 41 %, before it; `performance-plan.md`, step 5) |
+| `v1-0-alpha` (no longer bundled) | 1.04 M | 543 | 41 % | 2026-11-23, before the rational `tanh` |
+
+`mdm-pitch-offset-p999-f16` took 513 µs (38 %) on 2026-11-23. On the Pi
+`v1-0-alpha`'s MIDI was identical to the reference on two files, outputs
+within 2.8e-5.
 
 ## Run
 
@@ -59,6 +67,16 @@ synth, and connects them; `start-midiriff.sh stop` stops both. Its settings are
 variables at the top: the card (`hw:Stomp`), the period (256 frames, 3
 periods), the dry input, the outputs and the synth. Logs go to
 `~/midiriff-logs/`.
+
+The player starts with the first bundled model (`v1-0-alpha2-lite` in the
+release packages). Others, through mod-host's commands (port 5555), after
+the script:
+
+- another bundled model: `param_set 0 model_choice 2` (`v1-0-alpha2`);
+- a model file: `patch_set 0 https://github.com/gwaggott/midiriff#model
+  /path/to/model.g2m`;
+- the output: `param_set 0 output_mode 1` (MPE), `param_set 0 bend_mode 3`
+  (Auto), and so on, by the parameter symbols in the plugin's TTL.
 
 Things the script takes care of:
 
@@ -70,10 +88,105 @@ Things the script takes care of:
 - **The HX Stomp's dry signal is USB capture 5** (the user, 2026-11-15);
   outputs 1/2 are its main outputs. It's quiet: the script sets the
   player's Input Gain to +12 dB (`INPUT_GAIN`; below).
-- Adding plugins and connecting clients gives a few xruns (14 at start-up);
-  none follow. **Any JACK client starting or stopping costs about 15 xruns**
+- Adding plugins and connecting clients gives a few xruns (14 at start-up
+  on 2026-11-15, 2 on 2026-12-04); none follow. **Any JACK client starting or stopping costs about 15 xruns**
   (a MIDI monitor started and stopped five times: 73), so don't attach tools
   to JACK while playing.
+
+## Live use (2026-12-04)
+
+For playing live the Pi runs mod-ui (pedalboards in a browser, on port
+8888) instead of `start-midiriff.sh`, starts whenever the HX Stomp is
+plugged in or switched on, takes the Stomp's MIDI, and survives having its
+power pulled. The files are in `packaging/raspberry-pi/live/` (in the
+release packages, `raspberry-pi/live/`). They assume mod-ui in
+`~/src/mod-ui` with its venv `modui-env`, its data in `~/mod-data`, mod-host
+in `/usr/local/bin` and the user `geoff`: change those to match.
+
+### Starting with the Stomp
+
+`90-hx-stomp.rules` (in `/etc/udev/rules.d/`) names the Stomp's sound card
+(USB 0e41:4246) for systemd and starts `stomp-live.target` whenever it
+appears, before or after the Pi boots. The target is bound to the card and
+keeps three services running (`Upholds=`), each of which stops with the
+one before it:
+
+- `stomp-jack.service`: JACK on `hw:Stomp`, with `-X seq` for its MIDI,
+  real-time limits, and `JACK_NO_AUDIO_RESERVATION=1` (a system service has
+  no session bus to reserve the card through);
+- `stomp-mod-host.service`: mod-host with mod-ui's feedback port;
+- `stomp-mod-ui.service`: mod-ui, which loads the last pedalboard.
+
+Switching the Stomp off stops them; switching it on again brings them back
+with the pedalboard (about 20 s). `sudo systemctl stop stomp-live.target`
+stops the chain by hand (e.g. for `start-midiriff.sh`, which uses the same
+mod-host port); `start` or the Stomp coming back starts it.
+
+`logind-keep-ipc.conf` (in `/etc/systemd/logind.conf.d/`) with
+`sudo loginctl enable-linger geoff` is needed too: otherwise systemd-logind
+deletes the user's shared memory and semaphores when their last login ends,
+and JACK, which runs as that user, dies with "JACK semaphore error" as soon
+as an ssh session closes.
+
+```bash
+sudo install -m644 90-hx-stomp.rules /etc/udev/rules.d/
+sudo install -m644 stomp-live.target stomp-*.service /etc/systemd/system/
+sudo install -D -m644 logind-keep-ipc.conf /etc/systemd/logind.conf.d/keep-ipc.conf
+sudo install -m755 live-mode /usr/local/bin/
+sudo loginctl enable-linger geoff
+sudo systemctl daemon-reload
+sudo udevadm control --reload && sudo udevadm trigger --action=add --subsystem-match=sound
+```
+
+### The Stomp's MIDI
+
+`-X seq` makes the Stomp's USB MIDI JACK's `system:midi_capture_2` /
+`midi_playback_2` (1 is ALSA's Midi Through), with the port names mod-ui
+expects; `-X raw` works too but mod-ui names its ports badly. In mod-ui the
+Stomp is "HX Stomp MIDI 1", enabled per pedalboard (separate MIDI devices,
+not "All MIDI"). What the Stomp sends by default (2026-12-04): a PC on
+channel 1 when its preset changes (PC 114 / 115 for the presets tried), and
+CC 64 on channel 1 from a footswitch set to it.
+
+- **Sustain:** the Stomp's MIDI into MidiRiff's MIDI input; its Sustain CC
+  is 64, so that footswitch is the sustain pedal (`MidiRiff_organ` has this
+  connection).
+- **Pedalboards and snapshots:** mod-ui loads pedalboard n of the current
+  bank on PC n on channel 16, and snapshot n on PC n on channel 15
+  (`midiChannelForPedalboardsNavigation` / `...SnapshotsNavigation` in
+  `~/mod-data/profile5.json`, set with mod-ui stopped: only MOD's hardware
+  menu sets them). The Stomp sends them from each preset's Command Center
+  (an Instant command, sent when the preset loads); its own preset PCs on
+  channel 1 don't reach mod-ui's switching.
+- **Other controls:** mod-ui's MIDI learn, saved with each pedalboard.
+
+### Pulling the plug: live and edit modes
+
+`live-mode live` makes the SD card's root and boot partitions read-only
+(raspi-config's overlay filesystem, the `overlayroot` package): every change
+goes to RAM and is lost at power-off, so pulling the power can't corrupt
+the card. `live-mode edit` makes them writable again; both reboot (about a
+minute until the chain is back). `live-mode status` shows the mode.
+
+- Make changes (save pedalboards, MIDI learn, settings) in edit mode, then
+  go back to live. In live mode a saved pedalboard, or which pedalboard was
+  last loaded, is gone at power-off: the Pi starts with what was saved in
+  edit mode.
+- `sudo overlayroot-chroot` (or remounting `/media/root-ro` read-write)
+  makes a small permanent change without switching modes.
+- In live mode `/boot/firmware` is read-only:
+  `sudo mount -o remount,rw /boot/firmware` before a kernel upgrade (better:
+  upgrade in edit mode).
+- `systemd-remount-fs.service` fails in live mode ("overlay: No changes
+  allowed in reconfigure"): harmless.
+- The Pi has no clock of its own and can't save the time in live mode: after
+  a power cut its clock starts from when live mode began, until NTP sets it.
+
+Tried 2026-12-04: the power pulled several times while playing; the chain
+came back each time, the root filesystem stayed clean and unwritten since
+going live, and the boot partition checked clean. The synth is playable
+about 10 s after the Pi has booted (when the USB keyboard's lights come on;
+the user).
 
 ## Measured (2026-11-15)
 
@@ -109,7 +222,8 @@ sends, so set it again if that changes.
 - **Latency:** not measured. JACK's buffering is 3 periods (16 ms), plus the
   model's label delay (5.2 ms) and the HX Stomp's own; a shorter period (128)
   doubles the per-period overhead with this load.
-- **Starting at boot**, and saving the synth's sound (a mod-host preset or
-  state file).
-- **ssh by name** (`rp4-g2m.local`) sometimes fails to resolve; the address
-  works (`ssh -o HostName=ADDRESS -o HostKeyAlias=rp4-g2m.local rp4-g2m`).
+- **Starting at boot** without mod-ui (`start-midiriff.sh` as a service);
+  with mod-ui it's done ("Live use", above), and the synth's sound is saved
+  with the pedalboard.
+- **A way to switch live / edit mode without ssh** (a small web page, or a
+  button on the GPIO pins).

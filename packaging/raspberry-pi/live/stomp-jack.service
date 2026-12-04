@@ -1,0 +1,20 @@
+[Unit]
+Description=JACK on the HX Stomp (audio, and its MIDI through the ALSA sequencer)
+BindsTo=sys-subsystem-sound-stomp.device
+After=sys-subsystem-sound-stomp.device sound.target
+PartOf=stomp-live.target
+# stomp-live.target restarts these at once: allow a few tries, then systemd retries later
+StartLimitIntervalSec=30
+StartLimitBurst=10
+
+[Service]
+User=geoff
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+# no desktop session bus to reserve the card through
+Environment=JACK_NO_AUDIO_RESERVATION=1
+# a moment for the card to settle (and slower retries)
+ExecStartPre=/bin/sleep 1
+ExecStart=/usr/bin/jackd -P 70 -d alsa -d hw:Stomp -r 48000 -p 256 -n 3 -X seq
+Restart=on-failure
+RestartSec=2

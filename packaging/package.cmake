@@ -49,8 +49,9 @@ if(count EQUAL 0)
 endif()
 
 file(COPY "${SOURCE}/packaging/INSTALL.md" "${SOURCE}/THIRD_PARTY.md" DESTINATION "${stage}")
-if(NAME MATCHES "-linux-aarch64$")  # the Raspberry Pi: its start script and setup notes
-  file(COPY "${SOURCE}/packaging/raspberry-pi/start-midiriff.sh" DESTINATION "${stage}/raspberry-pi" USE_SOURCE_PERMISSIONS)
+if(NAME MATCHES "-linux-aarch64$")  # the Raspberry Pi: its start script, live setup and notes
+  file(COPY "${SOURCE}/packaging/raspberry-pi/start-midiriff.sh" "${SOURCE}/packaging/raspberry-pi/live"
+       DESTINATION "${stage}/raspberry-pi" USE_SOURCE_PERMISSIONS)
   configure_file("${SOURCE}/docs/raspberry-pi.md" "${stage}/raspberry-pi/README.md" COPYONLY)
 endif()
 configure_file("${SOURCE}/LICENSE" "${stage}/LICENSE.txt" COPYONLY)  # the player's own licence, GPL-3.0

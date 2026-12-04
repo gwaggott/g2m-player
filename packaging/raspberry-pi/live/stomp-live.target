@@ -1,0 +1,6 @@
+[Unit]
+Description=Live chain on the HX Stomp: JACK, mod-host and mod-ui
+# Up while the Stomp is plugged in; keeps the three services running
+BindsTo=sys-subsystem-sound-stomp.device
+After=sys-subsystem-sound-stomp.device
+Upholds=stomp-jack.service stomp-mod-host.service stomp-mod-ui.service
